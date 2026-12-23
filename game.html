@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stroop game</title>
+<!-- A customisable Stroop game. Version 1.0.0
+     Open with no settings in the address for the setup screen. Data goes to DataPipe (https://pipe.jspsych.org). -->
+<style>
+:root{--ink:#1c1f22;--soft:#59616a;--line:#cfd4d8;--bg:#f4f5f6;--act:#1b1e21;--stage:#1f1f1f;--panel:#2c2c2c;--pale:#ececec;--dim:#a9a9a9}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,"Segoe UI",Roboto,sans-serif}
+[hidden]{display:none!important}
+.page{max-width:760px;margin:0 auto;padding:32px 20px 64px}
+h1{font-size:32px;line-height:1.15;margin:0 0 8px;font-weight:800;letter-spacing:-.01em}
+h2{font-size:18px;margin:32px 0 12px;padding-top:20px;border-top:1px solid var(--line)}
+p{margin:0 0 14px}.soft,.hint{color:var(--soft)}.hint{display:block;font-size:14px;font-weight:400}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:18px 20px;align-items:start}
+label{display:block;font-weight:600}
+label.check{display:flex;gap:10px;font-weight:400;margin:12px 0;align-items:flex-start}
+label.check input{width:20px;height:20px;margin:2px 0 0;flex:none;accent-color:var(--act)}
+input[type=text],input[type=number],select,textarea{width:100%;margin-top:4px;padding:10px;font:inherit;color:inherit;background:#fff;border:1px solid #89929a;border-radius:6px}
+textarea{min-height:90px}
+button{font:inherit;cursor:pointer}
+.act{font-weight:700;min-height:44px;padding:10px 18px;border-radius:8px;border:1px solid var(--act);background:var(--act);color:#fff}
+.alt{background:#fff;color:var(--act)}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #e0912f;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+.err{color:#a3241b;font-weight:600}.note{background:#fff3d6;padding:12px 14px;border-radius:6px}
+.presets{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:10px;margin:20px 0 0}
+.presets button{text-align:left;background:#fff;color:var(--ink);border:1px solid #89929a;border-radius:8px;padding:12px 14px;line-height:1.35}
+.presets b{display:block;font-size:17px}.presets span{font-size:14px;color:var(--soft)}
+.presets [aria-pressed=true]{border-color:var(--act);box-shadow:inset 0 0 0 2px var(--act)}
+.inks{display:flex;flex-wrap:wrap;gap:8px}
+.inks label{display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 14px 6px 10px;background:#fff;border:1px solid #89929a;border-radius:8px;font-weight:500}
+.inks i{width:22px;height:22px;border-radius:5px;border:1px solid #0003}.inks input{width:18px;height:18px;accent-color:var(--act)}
+.ex{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:18px 0}
+.ex div{background:var(--stage);color:var(--pale);border-radius:8px;padding:16px;text-align:center}
+.ex strong{display:block;font:800 34px/1.15 Arial,Helvetica,sans-serif}.ex small{color:var(--dim);font-size:15px}
+/* Game: neutral greys only, so nothing tints the ink colours */
+#game{position:fixed;inset:0;background:var(--stage);color:var(--pale);display:flex;flex-direction:column;align-items:center;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.bar{width:100%;max-width:620px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;padding:12px 16px;font-variant-numeric:tabular-nums}
+.bar #score{font-size:30px;font-weight:800;line-height:1}
+.bar #left{color:var(--dim)}.bar #pause{justify-self:end;background:var(--panel);color:var(--pale);border:0;border-radius:8px;min-height:44px;padding:0 16px;font-weight:600}
+#lives{display:flex;gap:7px;height:12px}#lives i{width:26px;height:8px;border-radius:4px;background:var(--pale)}#lives i.gone{background:#4a4a4a}
+.play{flex:1;width:100%;max-width:620px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:clamp(14px,3vh,28px);padding:0 16px 20px;min-height:0}
+#cue{font-size:clamp(17px,4.6vw,22px);font-weight:700;background:var(--pale);color:#1b1b1b;border-radius:6px;padding:5px 16px}
+#cue.word{background:transparent;color:var(--pale);box-shadow:inset 0 0 0 3px var(--pale)}
+#word{font:800 clamp(56px,17vw,104px)/1.1 Arial,Helvetica,sans-serif;height:1.15em}
+#clock{width:100%;height:10px;border-radius:5px;background:#414141;overflow:hidden}#clock i{display:block;height:100%;width:100%;background:var(--pale);transform-origin:left}
+#say{height:28px;font-size:20px;font-weight:700}
+#tiles{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;width:100%;max-width:400px}
+#tiles button{position:relative;width:calc((100% - 24px)/3);height:clamp(76px,13vh,108px);border:0;border-radius:12px;color:#fff;font-weight:700;font-size:18px}
+#tiles button.off{background:#6a6a6a!important}#tiles button.name{background:#3d3d3d;color:var(--pale)}
+#tiles button.right{box-shadow:0 0 0 4px var(--stage),0 0 0 8px var(--pale)}
+#tiles kbd{position:absolute;left:8px;top:6px;font:600 13px system-ui;color:#fff;background:#000a;border-radius:4px;padding:1px 6px}
+@media (pointer:coarse){#tiles kbd{display:none}}
+#cover{position:absolute;inset:0;background:var(--stage);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;text-align:center;padding:20px}
+#cover b{font-size:clamp(34px,9vw,60px);line-height:1.1}#cover button{background:var(--pale);color:#1b1b1b;border:0;font-size:18px;min-width:170px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:18px;margin:20px 0}.stats b{display:block;font-size:30px;line-height:1.2;font-variant-numeric:tabular-nums}
+.hist{display:flex;align-items:flex-end;gap:8px;height:130px;margin-top:8px}.hist div{flex:1;max-width:52px;text-align:center;font-size:13px;color:var(--soft)}.hist i{display:block;background:#9aa2a9;border-radius:4px 4px 0 0}.hist div:last-child i{background:var(--act)}
+@media (max-height:560px){.play{gap:8px}#word{font-size:52px}#tiles button{height:58px}}
+</style>
+</head>
+<body>
+<main id="setup" class="page" hidden>
+  <h1>Stroop game setup</h1>
+  <p class="soft">Players click the tile that matches the colour they see. Choose the settings, then play or share the link. Your settings are locked into the link.</p>
+  <p id="fileNote" class="note" hidden>This page is open from your computer, so the link will only work here. Upload it to GitHub Pages to share it.</p>
+  <div class="presets" id="presets"></div>
+  <form id="form" novalidate>
+    <h2>Rules</h2>
+    <div class="grid">
+      <label>Players answer with<select name="rule"><option value="color">Always the colour</option><option value="mixed">Colour or word, mixed</option><option value="word">Always the word</option></select></label>
+      <label>Colour questions (%)<input type="number" name="cpct" min="10" max="90"><span class="hint">Only used when mixed. The rest ask for the word</span></label>
+      <label>Matching questions (%)<input type="number" name="match" min="0" max="100"><span class="hint">Word and ink agree. Lower is harder</span></label>
+    </div>
+    <h2>Colours and tiles</h2>
+    <div class="inks" id="inks"></div>
+    <p class="hint">Pick 2 to 6.</p>
+    <div class="grid">
+      <label>Tiles show<select name="tiles"><option value="patch">Colours</option><option value="name">Colour names</option></select></label>
+      <label>Memory: show tiles first for (ms)<input type="number" name="mem" min="0" max="10000"><span class="hint">Then they turn grey and the word appears. 0 turns memory off</span></label>
+    </div>
+    <label class="check"><input type="checkbox" name="mix"><span>Shuffle the tiles on every question</span></label>
+    <h2>Speed</h2>
+    <div class="grid">
+      <label>Time to answer (ms)<input type="number" name="time" min="0" max="20000"><span class="hint">0 means no timer</span></label>
+      <label>Pace<select name="pace"><option value="fixed">Stays the same</option><option value="faster">Faster after each correct answer</option><option value="adapt">Adapts to the player</option></select></label>
+      <label>Speed change (%)<input type="number" name="step" min="1" max="30"><span class="hint">Per correct answer. When adapting, a mistake slows it by three times this</span></label>
+      <label>Fastest time allowed (ms)<input type="number" name="floor" min="300" max="20000"></label>
+      <label>Feedback (ms)<input type="number" name="fb" min="0" max="5000"><span class="hint">0 means no feedback</span></label>
+      <label>Gap between questions (ms)<input type="number" name="gap" min="0" max="5000"></label>
+    </div>
+    <h2>When the game ends</h2>
+    <div class="grid">
+      <label>Questions<input type="number" name="n" min="0" max="1000"><span class="hint">0 means no limit</span></label>
+      <label>Lives<input type="number" name="lives" min="0" max="10"><span class="hint">0 means mistakes don't end it</span></label>
+      <label>Total time (seconds)<input type="number" name="limit" min="0" max="7200"><span class="hint">0 means no limit</span></label>
+      <label>Practice questions<input type="number" name="prac" min="0" max="50"><span class="hint">Not scored</span></label>
+    </div>
+    <h2>Players and data</h2>
+    <div class="grid">
+      <label>Game name<input type="text" name="study" maxlength="60"></label>
+      <label>DataPipe experiment ID<input type="text" name="exp" autocomplete="off" spellcheck="false"><span class="hint">Leave blank to play without saving data</span></label>
+    </div>
+    <p></p>
+    <label>Information and consent text<textarea name="consent" maxlength="3000"></textarea><span class="hint">Optional. If filled in, players must tick a box to agree.</span></label>
+    <label class="check"><input type="checkbox" name="show"><span>Show score, results and past games</span></label>
+    <label class="check"><input type="checkbox" name="again"><span>Let players play again</span></label>
+  </form>
+  <h2>Player link</h2>
+  <p id="err" class="err" role="alert"></p>
+  <label>Link<input type="text" id="link" readonly></label>
+  <div class="row"><button class="act" id="copy" type="button">Copy link</button><button class="act alt" id="try" type="button">Try the game</button></div>
+  <p id="copied" class="soft" role="status"></p>
+</main>
+
+<main id="intro" class="page" hidden>
+  <h1 id="title"></h1>
+  <p id="testNote" class="note" hidden>Trial run: no data will be sent.</p>
+  <p id="consentText" style="white-space:pre-wrap"></p>
+  <div id="rules"></div>
+  <form id="start">
+    <label>Player code<input type="text" id="pid" maxlength="40" autocomplete="off" spellcheck="false"><span class="hint">Use the code you were given, not your name.</span></label>
+    <label class="check" id="agreeRow"><input type="checkbox" id="agree"><span>I have read the information above and agree to take part</span></label>
+    <p id="startErr" class="err" role="alert"></p>
+    <button class="act" type="submit">Play</button>
+  </form>
+</main>
+
+<div id="game" hidden>
+  <div class="bar"><span id="left"></span><span id="score"></span><button id="pause" type="button">Pause</button></div>
+  <div id="lives"></div>
+  <div class="play">
+    <div id="cue"></div><div id="word"></div>
+    <div id="clock"><i></i></div><div id="say" role="status"></div><div id="tiles"></div>
+  </div>
+  <div id="cover" hidden><b id="coverText"></b><button class="act" id="resume" type="button">Continue</button></div>
+</div>
+
+<main id="end" class="page" hidden>
+  <h1 id="endTitle"></h1><p id="endMsg" role="status"></p><div id="results"></div>
+  <div class="row"><button class="act" id="retry" type="button" hidden>Try saving again</button><button class="act" id="replay" type="button" hidden>Play again</button><button class="act alt" id="dl" type="button" hidden>Download data (CSV)</button></div>
+</main>
+
+<script>
+"use strict";
+const APP_VERSION="1.0.0", ENDPOINT="https://pipe.jspsych.org/api/data/";
+const INK={red:"#f0383b",green:"#27b955",blue:"#3f7dff",yellow:"#ffd814",purple:"#a855f7",orange:"#ff8a1c"};
+const BASE={study:"Stroop game",exp:"",rule:"color",cpct:50,match:25,inks:"red,green,blue,yellow,purple",tiles:"patch",mem:0,mix:0,time:3000,pace:"fixed",step:3,floor:800,fb:500,gap:250,n:30,lives:0,limit:0,prac:4,consent:"",show:1,again:1};
+const PRESETS={
+  classic:["Classic","30 questions, steady pace",{}],
+  mixed:["Mixed rules","A cue asks for colour or word",{rule:"mixed"}],
+  endless:["Endless","4 lives, always getting faster",{pace:"faster",n:0,lives:4}],
+  memory:["Memory","Remember where each colour was",{inks:"red,green,blue",mem:1500,mix:1,time:4000,n:20}],
+  adaptive:["Adaptive","Speed follows the player",{pace:"adapt",step:4,floor:500,n:40}]};
+const NUM=Object.keys(BASE).filter(k=>typeof BASE[k]==="number"), FLAGS=["mix","show","again"];
+const $=id=>document.getElementById(id), wait=ms=>new Promise(r=>setTimeout(r,ms));
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const html=t=>t.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function check(s){
+  for(const k of NUM){ if(FLAGS.includes(k)) continue; const el=$("form").elements[k];
+    if(!Number.isInteger(s[k])||s[k]<+el.min||s[k]>+el.max) return `${el.parentNode.firstChild.textContent.trim()}: enter a whole number from ${el.min} to ${el.max}.`; }
+  const inks=s.inks.split(",");
+  if(inks.length<2||new Set(inks).size!==inks.length||inks.some(i=>!INK[i])) return "Pick at least 2 colours.";
+  if(!["mixed","color","word"].includes(s.rule)||!["patch","name"].includes(s.tiles)||!["fixed","faster","adapt"].includes(s.pace)) return "One of the choices isn't valid.";
+  if(s.pace!=="fixed"&&!s.time) return "A changing pace needs a time to answer.";
+  if(s.pace!=="fixed"&&s.floor>s.time) return "The fastest time can't be longer than the time to answer.";
+  if(!s.n&&!s.lives&&!s.limit) return "Set questions, lives or total time, so the game can end.";
+  if(s.exp&&!/^[A-Za-z0-9_-]+$/.test(s.exp)) return "The experiment ID should only have letters, numbers, hyphens or underscores.";
+  return "";
+}
+function fromUrl(q){const s={...BASE};for(const k in s)if(q.has(k))s[k]=NUM.includes(k)?(q.get(k).trim()===""?NaN:Number(q.get(k))):q.get(k);return s}
+function linkFor(s,extra){const q=new URLSearchParams({run:1});for(const k in s)if(s[k]!=="")q.set(k,s[k]);if(extra)q.set(extra,1);return location.href.split(/[?#]/)[0]+"?"+q}
+
+/* Setup */
+function setup(q){
+  $("setup").hidden=false; $("fileNote").hidden=location.protocol!=="file:";
+  const f=$("form").elements; let cur;
+  $("inks").innerHTML=Object.keys(INK).map(c=>`<label><input type="checkbox" value="${c}"><i style="background:${INK[c]}"></i>${c}</label>`).join("");
+  const boxes=[...$("inks").querySelectorAll("input")];
+  const fill=s=>{for(const k in s){if(k==="inks")boxes.forEach(b=>b.checked=s.inks.split(",").includes(b.value));else if(FLAGS.includes(k))f[k].checked=!!s[k];else f[k].value=s[k]}};
+  const update=()=>{cur={};for(const k in BASE)cur[k]=k==="inks"?boxes.filter(b=>b.checked).map(b=>b.value).join(","):FLAGS.includes(k)?+f[k].checked:NUM.includes(k)?(f[k].value===""?NaN:Number(f[k].value)):f[k].value.trim();
+    f.cpct.disabled=cur.rule!=="mixed"; f.step.disabled=f.floor.disabled=cur.pace==="fixed";
+    const e=check(cur); $("err").textContent=e; $("copied").textContent=""; $("link").value=e?"":linkFor(cur); $("copy").disabled=$("try").disabled=!!e;
+    for(const b of $("presets").children){const p={...BASE,...PRESETS[b.dataset.p][2]};b.setAttribute("aria-pressed",Object.keys(p).every(k=>["study","exp","consent","show","again"].includes(k)||p[k]===cur[k]))}};
+  $("presets").innerHTML=Object.entries(PRESETS).map(([k,p])=>`<button type="button" data-p="${k}"><b>${p[0]}</b><span>${p[1]}</span></button>`).join("");
+  $("presets").onclick=e=>{const b=e.target.closest("button");if(!b)return;const keep={study:cur.study,exp:cur.exp,consent:cur.consent,show:cur.show,again:cur.again};fill({...BASE,...PRESETS[b.dataset.p][2],...keep});update()};
+  $("setup").addEventListener("input",update); $("form").onsubmit=e=>e.preventDefault();
+  $("copy").onclick=async()=>{try{await navigator.clipboard.writeText($("link").value)}catch{$("link").select();document.execCommand("copy")}
+    $("copied").textContent=cur.exp?"Link copied.":"Link copied. It has no experiment ID, so it won't save any data."};
+  $("try").onclick=()=>window.open(linkFor(cur,"preview"),"_blank");
+  fill(fromUrl(q)); update();
+}
+
+/* Questions: rule and match proportions are exact within each batch; answers are spread evenly over the colours */
+function batch(s,n){
+  const inks=s.inks.split(","), nc=s.rule==="color"?n:s.rule==="word"?0:Math.round(n*s.cpct/100), out=[];
+  for(const [rule,m] of [["color",nc],["word",n-nc]]){
+    const flags=shuffle(Array.from({length:m},(_,i)=>i<Math.round(m*s.match/100))); let bag=[];
+    for(const same of flags){ if(!bag.length)bag=shuffle([...inks]); const ans=bag.pop(), other=same?ans:shuffle(inks.filter(i=>i!==ans))[0];
+      out.push({rule,same,word:rule==="word"?ans:other,ink:rule==="word"?other:ans,ans}); } }
+  shuffle(out);
+  const eq=(a,b)=>a&&b&&a.word===b.word&&a.ink===b.ink&&a.rule===b.rule;
+  for(let i=1;i<out.length;i++)if(eq(out[i],out[i-1]))for(let j=0;j<out.length;j++)
+    if(j!==i&&!eq(out[j],out[i-1])&&!eq(out[j],out[i+1])&&!eq(out[i],out[j-1])&&!eq(out[i],out[j+1])){[out[i],out[j]]=[out[j],out[i]];break}
+  return out;
+}
+
+/* Player */
+function player(q){
+  const s=fromUrl(q), preview=q.has("preview"); $("intro").hidden=false;
+  if(check(s)){$("intro").innerHTML="<h1>This link isn't working</h1><p>Some of its settings are missing or wrong. Please ask for a new link.</p>";return}
+  $("title").textContent=document.title=s.study||"Stroop game"; $("testNote").hidden=!preview&&!!s.exp;
+  $("consentText").textContent=s.consent; $("consentText").hidden=$("agreeRow").hidden=!s.consent;
+  const [a,b]=s.inks.split(","), ex=(cue,ans)=>`<div><small>${cue}</small><strong style="color:${INK[b]}">${a.toUpperCase()}</strong><small>Answer: ${ans}</small></div>`;
+  $("rules").innerHTML=`<p>${s.rule==="mixed"?"Read the cue above each word. <strong>COLOUR</strong> means answer with the ink colour. <strong>WORD</strong> means answer with what the word says.":s.rule==="color"?"Answer with the <strong>colour of the ink</strong>, not what the word says.":"Answer with <strong>what the word says</strong>, not the colour of the ink."}</p>
+    <div class="ex">${s.rule!=="word"?ex("COLOUR",b):""}${s.rule!=="color"?ex("WORD",a):""}</div>
+    <p>${s.mem?"The tiles show their colours first, then turn grey. Remember where each one was. ":""}Tap a tile to answer, or press its number on a keyboard.${s.time?" Answer before the bar runs out.":""}${s.lives?` You have ${s.lives} ${s.lives===1?"life":"lives"}. Each mistake costs one.`:""}</p>`;
+  $("pid").value=(q.get("pid")||"").slice(0,40);
+  $("start").onsubmit=e=>{e.preventDefault(); const pid=$("pid").value.trim();
+    const m=!/^[A-Za-z0-9_-]+$/.test(pid)?"Enter your player code using letters, numbers, hyphens or underscores.":s.consent&&!$("agree").checked?"Tick the box to agree before you start.":"";
+    $("startErr").textContent=m; if(!m)play(s,pid,preview)};
+}
+
+async function play(s,pid,preview){
+  $("intro").hidden=$("end").hidden=true; $("game").hidden=false; document.activeElement.blur();
+  const guard=e=>{e.preventDefault();e.returnValue=""}; addEventListener("beforeunload",guard);
+  const session=Array.from(crypto.getRandomValues(new Uint8Array(5)),b=>b.toString(16).padStart(2,"0")).join(""), started=new Date().toISOString();
+  const inks=s.inks.split(","), rows=[]; let score=0,streak=0,best=0,lives=s.lives,T=s.time,pauses=0,pausedMs=0,t0=0,ended="completed",order=[...inks];
+  let cancel=null, paused=false, live=false;
+  const clock=$("clock").firstChild;
+  $("clock").style.visibility=s.time?"visible":"hidden"; $("score").style.visibility=s.show?"visible":"hidden";
+  const hud=(left)=>{$("score").textContent=score;$("left").textContent=left;$("lives").innerHTML=Array.from({length:s.lives},(_,i)=>`<i class="${i<lives?"":"gone"}"></i>`).join("");$("lives").setAttribute("aria-label",`${lives} lives left`)};
+  const cover=async(text,ms)=>{$("coverText").textContent=text;$("cover").hidden=false;$("resume").hidden=!!ms;if(ms)await wait(ms);else await new Promise(r=>$("resume").onclick=r);$("cover").hidden=true};
+  const pause=()=>{if(live&&!paused){paused=true;pauses++;if(cancel)cancel()}};
+  const onHide=()=>{if(document.hidden)pause()};
+  $("pause").onclick=pause; document.addEventListener("visibilitychange",onHide);
+  const tiles=(show)=>{$("tiles").innerHTML=order.map((c,i)=>{const nm=s.tiles==="name";return `<button type="button" data-c="${c}" class="${nm?"name":""} ${show?"":"off"}" aria-label="${show?c:"Tile "+(i+1)}" ${nm?"":`style="background:${INK[c]}"`}><kbd>${i+1}</kbd>${nm&&show?c:""}</button>`}).join("")};
+  const clear=()=>{$("cue").style.visibility="hidden";$("word").textContent="";$("say").textContent="";clock.style.transform="scaleX(1)"};
+
+  // Resolves with an answer, a timeout, or null if the question was paused.
+  const ask=(q,limit)=>new Promise(done=>{
+    let on=0,raf=0,over=false;
+    const finish=r=>{if(over)return;over=true;cancelAnimationFrame(raf);removeEventListener("keydown",key);$("tiles").onpointerdown=$("tiles").onclick=null;cancel=null;done(r)};
+    const answer=(c,ev,how)=>{if(on)finish({resp:c,rt:Math.max(0,ev.timeStamp-on),how})};
+    const key=e=>{if(e.repeat)return;const i=+e.key-1;if(i>=0&&i<order.length&&Number.isInteger(i))answer(order[i],e,"key")};
+    cancel=()=>finish(null);
+    $("cue").textContent=q.rule==="color"?"COLOUR":"WORD";$("cue").className=q.rule;$("cue").style.visibility="visible";
+    $("word").textContent=q.word.toUpperCase();$("word").style.color=INK[q.ink];
+    addEventListener("keydown",key);
+    $("tiles").onpointerdown=e=>{const b=e.target.closest("button");if(b&&e.button===0)answer(b.dataset.c,e,e.pointerType||"mouse")};
+    $("tiles").onclick=e=>{const b=e.target.closest("button");if(b&&e.detail===0)answer(b.dataset.c,e,"key")};
+    const tick=now=>{if(!on)on=now;const el=now-on;if(limit){if(el>=limit)return finish({resp:"",rt:null,how:""});clock.style.transform=`scaleX(${1-el/limit})`}raf=requestAnimationFrame(tick)};
+    raf=requestAnimationFrame(tick);
+  });
+
+  const block=async(name,total)=>{
+    let deck=[],i=0,prev=null;
+    while(!total||i<total){
+      const used=performance.now()-t0-pausedMs;
+      if(name==="game"&&s.limit&&used>=s.limit*1000){ended="time_limit";return}
+      if(!deck.length)deck=batch(s,total||20);
+      const q=deck[0]; hud(name==="practice"?`Practice ${i+1}/${total}`:total?`${i+1}/${total}`:s.limit&&!s.n?`${Math.max(0,Math.ceil(s.limit-used/1000))} s left`:`Question ${i+1}`);
+      if(s.mix)order=shuffle([...inks]);
+      clear(); tiles(true); live=true;
+      if(s.mem){$("say").textContent="Remember the tiles";await new Promise(r=>{const t=setTimeout(()=>{cancel=null;r()},s.mem);cancel=()=>{clearTimeout(t);cancel=null;r()}});$("say").textContent="";if(!paused)tiles(false)}
+      const allowed=Math.round(T), a=paused?null:await ask(q,allowed);
+      live=false;
+      if(!a){ // a paused question is dropped and swapped for another, so nobody gets extra thinking time
+        const p=performance.now();clear();tiles(false);await cover("Paused");await cover("Ready",700);paused=false;pausedMs+=performance.now()-p;deck.push(deck.shift());continue}
+      deck.shift(); const ok=a.resp===q.ans; let pts=0;
+      if(name==="game"){
+        if(ok){streak++;best=Math.max(best,streak);pts=100+(allowed?Math.round(100*(1-a.rt/allowed)):0)+10*Math.min(streak-1,10);score+=pts}else{streak=0;if(s.lives)lives--}
+        if(s.pace==="faster"&&ok)T=Math.max(s.floor,T*(1-s.step/100));
+        if(s.pace==="adapt")T=Math.min(s.time*2,Math.max(s.floor,T*(ok?1-s.step/100:1+3*s.step/100)));
+      }
+      rows.push({trial_type:"stroop-game",block:name,trial:i+1,rule:q.rule,word:q.word,ink_color:q.ink,congruent:+q.same,rule_switch:prev===null?"":+(prev!==q.rule),correct_answer:q.ans,response:a.resp,correct:+ok,timed_out:+!a.resp,rt_ms:a.rt===null?"":Math.round(a.rt*10)/10,time_allowed_ms:allowed,response_method:a.how,tile_order:order.join(" "),points:pts,score,streak,lives_left:s.lives?lives:"",pauses_so_far:pauses});
+      prev=q.rule; i++;
+      if(s.fb){hud($("left").textContent);$("say").textContent=ok?"Correct":a.resp?"Wrong":"Too slow";
+        tiles(true);if(!ok)for(const b of $("tiles").children)b.classList.add(b.dataset.c===q.ans?"right":"off");await wait(s.fb)}
+      clear(); if(s.mem)tiles(false); if(s.gap)await wait(s.gap);
+      if(name==="game"&&s.lives&&lives<=0){ended="no_lives";return}
+    }
+  };
+  clear();hud("");tiles(!s.mem);
+  if(s.prac){await cover("Practice",1000);await block("practice",s.prac);hud("");clear();await cover("Ready for the real game?")}
+  for(const c of ["3","2","1"])await cover(c,600);
+  t0=performance.now();pausedMs=0;prevReset();
+  await block("game",s.n);
+  function prevReset(){score=streak=best=0}
+  document.removeEventListener("visibilitychange",onHide);
+  $("game").hidden=true;$("end").hidden=false;scrollTo(0,0);
+
+  const full=rows.map(r=>({study:s.study,participant:pid,session,started_utc:started,...r,ended,touch_device:+matchMedia("(pointer: coarse)").matches,window_width:innerWidth,window_height:innerHeight,
+    ...Object.fromEntries(Object.keys(s).filter(k=>!["study","exp","consent","show","again"].includes(k)).map(k=>["set_"+k,k==="inks"?s[k].replace(/,/g," "):s[k]])),user_agent:navigator.userAgent,game_version:APP_VERSION}));
+  const cols=Object.keys(full[0]||{}), esc=v=>{v=String(v);return /[",\r\n]/.test(v)?`"${v.replace(/"/g,'""')}"`:v};
+  const csv=[cols,...full.map(r=>cols.map(c=>r[c]))].map(r=>r.map(esc).join(",")).join("\r\n")+"\r\n", filename=`stroopgame_${pid}_${session}.csv`;
+  $("results").innerHTML=s.show?results(rows,score,best,pid,s):"";
+  $("dl").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+  $("replay").onclick=()=>play(s,pid,preview); $("replay").hidden=$("retry").hidden=$("dl").hidden=true;
+  const head={no_lives:"Out of lives",time_limit:"Time's up",completed:"Finished"}[ended];
+  const done=msg=>{$("endTitle").textContent=head;$("endMsg").textContent=msg;$("replay").hidden=!s.again;removeEventListener("beforeunload",guard)};
+  if(preview||!s.exp){$("dl").hidden=false;return done("No data was sent.")}
+  let sent=false;
+  const save=async()=>{
+    $("retry").hidden=$("dl").hidden=true;$("endTitle").textContent=head;$("endMsg").textContent="Saving. Please keep this window open.";let why="";
+    for(let n=0;n<4;n++){if(n)await wait(1500*n);
+      try{const res=await fetch(ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({experimentID:s.exp,filename,data:csv})});
+        if(res.ok)return done("Your answers are saved.");
+        why=(await res.json().catch(()=>({}))).error||"HTTP "+res.status;
+        if(/FILE_EXISTS/.test(why)&&sent)return done("Your answers are saved.");
+        sent=true;if(res.status<500)break}
+      catch{why="NO_CONNECTION";sent=true}}
+    $("endTitle").textContent="Your answers are not saved yet";$("endMsg").textContent=`Try again. If it still fails, download the file and send it to the research team. (Code: ${why})`;$("retry").hidden=$("dl").hidden=false};
+  $("retry").onclick=save;save();
+}
+
+function results(rows,score,best,pid,s){
+  const g=rows.filter(r=>r.block==="game"), ok=g.filter(r=>r.correct), avg=a=>a.length?a.reduce((x,r)=>x+r.rt_ms,0)/a.length:null, ms=v=>v===null?"–":Math.round(v)+" ms";
+  const same=avg(ok.filter(r=>r.congruent)), diff=avg(ok.filter(r=>!r.congruent));
+  let past=[]; const key="stroop-game:"+pid+":"+JSON.stringify({...s,exp:"",consent:""});
+  try{past=JSON.parse(localStorage.getItem(key))||[]}catch{}
+  const top=Math.max(0,...past); past=[...past,score].slice(-10); try{localStorage.setItem(key,JSON.stringify(past))}catch{}
+  const max=Math.max(1,...past), cell=(a,b)=>`<div><b>${a}</b>${b}</div>`;
+  return `<div class="stats">${cell(score,past.length>1&&score>top?"Score, a new best":"Score")}${cell(g.length?Math.round(100*ok.length/g.length)+"%":"–",`${ok.length} of ${g.length} correct`)}${cell(ms(avg(ok)),"Average time")}${cell(best,"Best streak")}${same!==null&&diff!==null?cell(ms(diff-same),"Extra time when word and ink clash"):""}</div><p class="hint">Times use correct answers only.</p>`+
+    (past.length>1?`<h2>Your last ${past.length} games</h2><div class="hist">${past.map(v=>`<div>${v}<i style="height:${Math.max(3,Math.round(95*v/max))}px"></i></div>`).join("")}</div><p class="hint">Same settings, on this device only.</p>`:"");
+}
+const Q=new URLSearchParams(location.search); Q.has("run")?player(Q):setup(Q);
+</script>
+</body>
+</html>
