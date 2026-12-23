@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Stroop test</title>
 <!--
-  Customisable Stroop test. Version 1.0.0
+  Customisable Stroop test. Version 1.0.1
   Built with jsPsych 8.5.0 (MIT licence), included in this file so nothing else has to load.
   Data goes to DataPipe (https://pipe.jspsych.org), which writes to the study owner's storage.
   Open the page with no settings in the address to see the researcher setup screen.
@@ -676,7 +676,7 @@ body.testing .jspsych-btn{font:600 18px Arial,sans-serif;min-width:130px;min-hei
 </script>
 <script>
 "use strict";
-const VERSION = "1.0.0", ENDPOINT = "https://pipe.jspsych.org/api/data/";
+const VERSION = "1.0.1", ENDPOINT = "https://pipe.jspsych.org/api/data/";
 const DEFAULTS = {study:"Stroop test",exp:"",con:24,inc:24,neu:24,prac:12,brk:36,stim:0,win:2500,fix:500,gmin:400,gmax:800,limit:0,fixed:0,mode:"keyboard",consent:"",show:0};
 const COLORS = [
   {name:"red",key:"d",hex:"#ff4d4d"},{name:"green",key:"f",hex:"#2fc463"},
@@ -871,7 +871,7 @@ function run(s, mode, pid, preview){
     removeEventListener("blur", onBlur);
     document.body.classList.remove("testing"); $("stage").hidden = true; $("end").hidden = false; scrollTo(0,0);
     const rows = jsPsych.data.get().values().filter(d => d.row).map(d => ({
-      study:s.study, participant:pid, session, started_utc:started, ...d.row, ended,
+      study:s.study, participant:pid, session, started_utc:started, trial_type:d.trial_type, ...d.row, ended,
       input_mode:mode, touch_device:+matchMedia("(pointer: coarse)").matches, window_width:innerWidth, window_height:innerHeight,
       set_congruent:s.con, set_incongruent:s.inc, set_neutral:s.neu, set_word_ms:s.stim, set_answer_ms:s.win, set_fixation_ms:s.fix,
       set_gap_min_ms:s.gmin, set_gap_max_ms:s.gmax, set_time_limit_s:s.limit, set_fixed_pace:s.fixed, set_break_every:s.brk,
